@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatchCut Web</title>
+<meta name="description" content="Turn a wide match clip into 9:16 and 4:5. The camera follows the ball, on your own computer.">
+<link rel="icon" href="matchcut-icon.svg"><link rel="stylesheet" href="style.css"><script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header><span class="logo"><img src="matchcut-mark.svg" alt="">MatchCut <i>Web</i></span>
+  <div class="seg" id="finders" role="group" aria-label="Ball finder"></div></header>
+<main>
+  <section id="start">
+    <h1>Wide clip in.<br>Vertical clip out.</h1>
+    <p>The camera follows the ball for you. Your video stays on this computer.</p>
+    <button id="drop"><b>Choose a video</b><span>or drop it here. 16:9, MP4 or MOV</span></button>
+    <input type="file" id="file" accept="video/*,.mp4,.mov" hidden>
+    <p id="note" class="note"></p>
+  </section>
+  <section id="work" hidden>
+    <div class="bar"><h2 id="name"></h2>
+      <div class="seg" id="formats" role="group" aria-label="Size"></div>
+      <button id="again" class="ghost">New video</button><button id="save" class="go" disabled>Download</button></div>
+    <div class="stage">
+      <figure><figcaption>Original <span id="why"></span></figcaption><div id="orig"><video id="vid" playsinline></video><canvas id="over"></canvas><div id="busy"><b id="pct"></b><span id="msg"></span></div></div></figure>
+      <figure class="out"><figcaption>Preview</figcaption><canvas id="out"></canvas></figure>
+    </div>
+    <div class="ctl"><button id="play" class="ghost" aria-label="Play or pause">Play</button><span id="time"></span>
+      <label class="sw" id="boardBox"><input type="checkbox" id="board" checked>Scoreboard at the top</label>
+      <button id="unpin" class="ghost" hidden>Remove this fix</button><button id="clear" class="ghost" hidden>Remove all fixes</button></div>
+    <div id="line" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0"><canvas id="map"></canvas><i id="head"></i></div>
+    <p class="key"><i class="b"></i>Ball seen <i class="p"></i>Close-up of a player <i class="h"></i>Ball hidden, follows the play <i class="k"></i>Your fix</p>
+    <p class="note">To fix a moment, drag the frame on the original. Space plays, arrows move one frame.</p>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<footer>Runs on this computer. Nothing is uploaded. Use Chrome or Edge. <span id="lic"></span> <a href="LICENSES.txt">Licences</a></footer>
+</body></html>
