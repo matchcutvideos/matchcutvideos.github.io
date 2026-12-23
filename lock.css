@@ -1,0 +1,8 @@
+#gate{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:80vh;padding:24px 16px;text-align:center}
+#gate h1{font-size:clamp(28px,5vw,44px);margin:0}#gate>p{max-width:46ch;margin:0;color:#cfd7e6}#gate form{display:grid;gap:12px;width:min(380px,100%);text-align:start}
+#gate label{display:grid;gap:5px;font-weight:600;font-size:13.5px}#gate input{height:46px;width:100%;padding:0 14px;border-radius:12px;border:1px solid #2b3446;background:#0d131e;color:#fff;font-size:16px}
+#gate button{min-height:44px}#gate .two{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}#gate .say{min-height:1.4em;color:#ffb4a8;margin:0}#gate .say.good{color:var(--lime)}#gate .note{color:var(--muted);font-size:13px;max-width:46ch}
+#mine{display:flex;align-items:center;gap:6px}#people{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:16px;background:#05070cd9}
+#people section{width:min(860px,100%);max-height:86vh;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}#people header{border:0;padding:0 0 12px;min-height:0}#people h2{font-size:22px;font-weight:800;margin-inline-end:auto}
+#people .scroll{overflow-x:auto}#people table{width:100%;border-collapse:collapse}#people th{text-align:start;color:var(--muted);font-weight:600;font-size:12.5px;padding:8px}#people td{padding:11px 8px;border-top:1px solid var(--line);vertical-align:middle}#people td:last-child{text-align:end;white-space:nowrap}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px;background:#465270}.dot.on{background:#3ddc72;box-shadow:0 0 0 3px #3ddc7233}
