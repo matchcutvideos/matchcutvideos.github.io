@@ -72,8 +72,8 @@ function once(balls, people) {
   return [B.slice(0, 6), P.slice(0, 40)];
 }
 // The squares to look at: rows over the pitch, plus a little above it for high balls
-function squares(W, H, m, top, green) {
-  const s = Math.min(W, H, m.square * H / 1080), y0 = clamp(top * H - 0.12 * H, 0, H - s), fit = (a, b) => { const n = b - a <= s + 1 ? 1 : Math.ceil((b - a - s) / (s * 0.88) - 1e-6) + 1; return Array.from({ length: n }, (_, i) => n > 1 ? a + i * (b - a - s) / (n - 1) : a); };
+function squares(W, H, m, top, green, near = 1) {
+  const s = Math.min(W, H, m.square * near * H / 1080), y0 = clamp(top * H - 0.12 * H, 0, H - s), fit = (a, b) => { const n = b - a <= s + 1 ? 1 : Math.ceil((b - a - s) / (s * 0.88) - 1e-6) + 1; return Array.from({ length: n }, (_, i) => n > 1 ? a + i * (b - a - s) / (n - 1) : a); };
   return green < 0.12 ? [] : fit(y0, H).flatMap(y => fit(0, W).map(x => [x, y, s]));
 }
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -84,13 +84,14 @@ function pan(P, Q) { // how far the picture shifted between two looks (shares), 
   const l = cost(e[0] - 1, e[1], 2), r = cost(e[0] + 1, e[1], 2), k = l + r - 2 * e[2]; return [(e[0] + (k > 1e-6 ? clamp((l - r) / 2 / k, -0.5, 0.5) : 0)) / PW, e[1] / PH, e[2], still];
 }
 
-async function track({ file, kind, id }) {
+// from/to/near: a second, closer look at one part (more pictures, smaller squares); its own cuts and scoreboard are not used
+async function track({ file, kind, id, from = 0, to = 1e9, near = 1, gap = 0.1 }) {
   const T0 = performance.now(), m = await load(kind); if (id !== run) return; say('ready', { how: m.how });
   const input = new MB.Input({ source: new MB.BlobSource(file), formats: MB.ALL_FORMATS }), vt = await input.getPrimaryVideoTrack();
   if (!vt || !await vt.canDecode()) throw new Error('This browser cannot read the video. Export it as an H.264 MP4 and try again.');
   const W = vt.displayWidth, H = vt.displayHeight, dur = await vt.computeDuration(); if (W / H < 1.5) throw new Error('This video is not wide. Drop in a 16:9 video.');
   const looks = [], cuts = [], corners = []; let prev = null, avg = 0.02, last = -9, lookAt = -1, boardAt = -1, before = null, peak = [0, 0], res = 6, n = 0, calls = 0; const spent = { decode: 0, wait: 0, prepare: 0, small: 0 }; let mark = performance.now();
-  for await (const v of new MB.VideoSampleSink(vt).samples()) {
+  for await (const v of new MB.VideoSampleSink(vt).samples(from, to)) {
     spent.decode += performance.now() - mark; try {
       if (id !== run) return; const t = Math.max(0, v.timestamp); v.draw(tiny, 0, 0, 64, 36); const D = tiny.getImageData(0, 0, 64, 36).data, g = grey(D);
       if (prev) { // a cut: one big jump, compared with the movement just before it
@@ -100,17 +101,17 @@ async function track({ file, kind, id }) {
       }
       prev = { D, g };
       if (t >= boardAt) { boardAt = t + Math.max(0.25, dur / 160); v.draw(corner, 0, 0, W * ROI[0], H * ROI[1], 0, 0, RW, RH); corners.push({ t, g: Uint8Array.from(grey(corner.getImageData(0, 0, RW, RH).data)) }); }
-      if (t < lookAt - 0.005) continue; lookAt = t + 0.1;
+      if (t < lookAt - 0.005) continue; lookAt = t + gap;
       v.draw(pic, 0, 0, PW, PH); const d = pic.getImageData(0, 0, PW, PH).data, G = grey(d), rows = []; let green = 0; for (let y = 0; y < PH; y++) { let q = 0; for (let x = 0; x < PW; x++) q += isGrass(d, (y * PW + x) * 4); rows.push(q / PW); green += q / PW / PH; }
       let top = 0; for (let y = 0; y < PH - 5; y++) if (rows.slice(y, y + 5).every(q => q > 0.35)) { top = y / PH; break; }
       let mv = before ? pan(before, G) : [0, 0, 0, 0];
       if (before && peak[1] - last > 0.3 && t - last > 0.4 && mv[2] > 11 && mv[2] > res * 2.4 && peak[0] > 0.03) { cuts.push(peak[1]); last = peak[1]; mv = [0, 0, 0, 0]; res = 6; } else if (before) res = res * 0.7 + mv[2] * 0.3; // from one wide view to another: no camera move explains it
-      before = G; peak = [0, 0]; const balls = [], people = [], list = squares(W, H, m, top, green);
+      before = G; peak = [0, 0]; const balls = [], people = [], list = squares(W, H, m, top, green, near);
       const jobs = list.map(([x, y, s]) => [x, y, s, s, false]); if (!list.length || n % 3 === 0 || green < 0.45) jobs.push([0, 0, W, H, true]);
       for (let i = 0, now = prepare(m, v, jobs[0]); now; i++) { const going = m.s.run({ image: now.input }), p0 = performance.now(), next = i + 1 < jobs.length ? prepare(m, v, jobs[i + 1]) : null, p1 = performance.now(), got = await going; spent.prepare += p1 - p0; spent.wait += performance.now() - p1; read(m, got, now, balls, people, W, H); now = next; calls++; } n++;
       const [B, P] = once(balls, people); const feet = p => { const x = Math.round(p.x * PW), y = Math.round((p.y + p.h / 2) * PH); let a = 0, k = 0; for (let j = -2; j <= 3; j++) for (let i = -4; i <= 4; i++) { const u = x + i, w = y + j; if (u >= 0 && w >= 0 && u < PW && w < PH) { k++; a += isGrass(d, (w * PW + u) * 4); } } return k ? a / k > 0.4 : p.h > 0.3; };
       looks.push({ t, green, dx: mv[0], dy: mv[1], balls: B, people: P.map(p => [p.x, p.y, p.w, p.h, p.p, feet(p)]) });
-      say('at', { id, part: Math.min(0.99, t / dur) });
+      say('at', { id, part: clamp((t - from) / (Math.min(to, dur) - from), 0, 0.99) });
     } finally { v.close(); mark = performance.now(); }
   }
   say('done', { id, data: { W, H, dur, cuts, looks, board: findBoard(corners, W, H, dur, cuts) }, secs: (performance.now() - T0) / 1000, calls, spent, how: m.how });
