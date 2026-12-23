@@ -13,9 +13,14 @@ async function start({ body, mods }) {
   document.body.innerHTML = body; await import(urls['app.js']);
   const b = document.createElement('button'); b.className = 'ghost small'; b.style.marginLeft = '8px'; b.textContent = 'Lock on this computer'; b.onclick = async () => { await ask('readwrite', s => s.delete('key')); location.reload(); }; document.querySelector('footer')?.append(b);
 }
+const chrome = /Chrome\//.test(navigator.userAgent); // Chrome and Edge. Safari, Firefox and iPhone browsers do not have it
+function onlyChrome() {
+  $('#gate').innerHTML = '<h1>Open this in Chrome</h1><p>MatchCut Web works in Google Chrome on a computer. Copy the link and paste it there.</p><button class="go" id="copy">Copy link</button><p id="link"></p>'; $('#link').textContent = base; $('#gate').hidden = false;
+  $('#copy').onclick = async () => { try { await navigator.clipboard.writeText(base); $('#copy').textContent = 'Copied'; } catch { getSelection().selectAllChildren($('#link')); } };
+}
 const gate = () => { $('#gate').hidden = false; $('#word').focus(); };
-let key = null, app = null; try { key = await ask('readonly', s => s.get('key')); if (key) app = await unlock(key); } catch { app = null; }
-if (app) await start(app); else gate();
+let key = null, app = null; if (chrome) try { key = await ask('readonly', s => s.get('key')); if (key) app = await unlock(key); } catch { app = null; }
+if (!chrome) onlyChrome(); else if (app) await start(app); else gate();
 $('#form')?.addEventListener('submit', async e => {
   e.preventDefault(); const go = $('#open'); go.disabled = true; $('#wrong').textContent = ''; let p; try { p = await pack; } catch { $('#wrong').textContent = 'The app could not be loaded. Check the internet and refresh the page.'; go.disabled = false; return; }
   let got, k; try { k = await makeKey($('#word').value, p.salt); got = await unlock(k); } catch { $('#wrong').textContent = 'That password is not right. Try again.'; go.disabled = false; $('#word').select(); return; }
