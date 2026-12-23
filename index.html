@@ -2,34 +2,38 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MatchCut Web</title>
-<meta name="description" content="Turn a wide match clip into 9:16 and 4:5. The camera follows the ball, on your own computer.">
+<meta name="description" content="Turn wide match clips into 9:16, 4:5, 1:1 and 16:9. The camera follows the ball, on your own computer.">
 <link rel="icon" href="matchcut-icon.svg"><link rel="stylesheet" href="style.css"><script type="module" src="js/app.js"></script>
 </head>
 <body>
 <header><span class="logo"><img src="matchcut-mark.svg" alt="">MatchCut <i>Web</i></span>
-  <div class="seg" id="finders" role="group" aria-label="Ball finder"></div></header>
-<main>
-  <section id="start">
-    <h1>Wide clip in.<br>Vertical clip out.</h1>
-    <p>The camera follows the ball for you. Your video stays on this computer.</p>
-    <button id="drop"><b>Choose a video</b><span>or drop it here. 16:9, MP4 or MOV</span></button>
-    <input type="file" id="file" accept="video/*,.mp4,.mov" hidden>
-    <p id="note" class="note"></p>
+  <div id="top" hidden><input id="name" aria-label="Name of this edit" spellcheck="false"><span id="kept" role="status"></span>
+    <div class="pair"><button id="undo" class="icon" data-tip="Undo  ⌘Z" aria-label="Undo"></button><button id="redo" class="icon" data-tip="Redo  ⇧⌘Z" aria-label="Redo"></button></div>
+    <div class="seg" id="formats" role="group" aria-label="Size"></div></div>
+  <div class="seg" id="finders" role="group" aria-label="Ball finder"></div>
+  <div id="acts" hidden><button id="fresh" class="ghost">New edit</button><button id="go" class="go">Export</button></div></header>
+<input type="file" id="file" accept="video/*,.mp4,.mov" multiple hidden>
+<main id="start">
+  <h1>Wide clips in.<br>Vertical clips out.</h1>
+  <p>The camera follows the ball for you. Your videos stay on this computer.</p>
+  <button id="drop"><b>Choose videos</b><span>or drop them here. 16:9, MP4 or MOV</span></button>
+  <p id="note" class="note"></p>
+  <section id="drafts" hidden><h2>Your edits on this computer</h2><ul id="list"></ul></section>
+</main>
+<main id="work" hidden>
+  <nav id="rail" role="tablist" aria-label="Tools" aria-orientation="vertical"></nav>
+  <aside id="panel" role="tabpanel"></aside>
+  <section id="stage">
+    <figure class="wide"><figcaption><span>Original <em>drag the frame to fix a moment</em></span><span id="why"></span></figcaption>
+      <div id="orig"><video playsinline></video><video playsinline></video><canvas id="over"></canvas><div id="busy" hidden><b id="pct"></b><span id="msg"></span></div><div id="count" hidden></div></div></figure>
+    <figure class="out"><figcaption><span id="outname"></span></figcaption><div id="outbox"><canvas id="out"></canvas><canvas id="guide"></canvas></div></figure>
   </section>
-  <section id="work" hidden>
-    <div class="bar"><h2 id="name"></h2>
-      <div class="seg" id="formats" role="group" aria-label="Size"></div>
-      <button id="again" class="ghost">New video</button><button id="save" class="go" disabled>Download</button></div>
-    <div class="stage">
-      <figure><figcaption>Original <span id="why"></span></figcaption><div id="orig"><video id="vid" playsinline></video><canvas id="over"></canvas><div id="busy"><b id="pct"></b><span id="msg"></span></div></div></figure>
-      <figure class="out"><figcaption>Preview</figcaption><canvas id="out"></canvas></figure>
-    </div>
-    <div class="ctl"><button id="play" class="ghost" aria-label="Play or pause">Play</button><span id="time"></span>
-      <label class="sw" id="boardBox"><input type="checkbox" id="board" checked>Scoreboard at the top</label>
-      <button id="unpin" class="ghost" hidden>Remove this fix</button><button id="clear" class="ghost" hidden>Remove all fixes</button></div>
-    <div id="line" role="slider" tabindex="0" aria-label="Time" aria-valuemin="0"><canvas id="map"></canvas><i id="head"></i></div>
-    <p class="key"><i class="b"></i>Ball seen <i class="p"></i>Close-up of a player <i class="h"></i>Ball hidden, follows the play <i class="k"></i>Your fix</p>
-    <p class="note">To fix a moment, drag the frame on the original. Space plays, arrows move one frame.</p>
+  <section id="time" aria-label="Timeline">
+    <div class="tools"><button id="play" class="icon big" data-tip="Play or pause  Space" aria-label="Play or pause"></button><span id="clock"></span>
+      <span class="sep"></span><button id="split" class="icon" data-tip="Split at the playhead  S" aria-label="Split at the playhead"></button><button id="inn" class="icon" data-tip="Start the clip here  I" aria-label="Start the clip here"></button><button id="outt" class="icon" data-tip="End the clip here  O" aria-label="End the clip here"></button><button id="dup" class="icon" data-tip="Copy the clip  D" aria-label="Copy the clip"></button><button id="del" class="icon" data-tip="Remove  Delete" aria-label="Remove what is selected"></button>
+      <span class="key"><i class="b"></i>Ball seen<i class="p"></i>Player close-up<i class="h"></i>Ball hidden, follows the play<i class="m"></i>By hand</span>
+      <span class="zoom"><button id="fit" class="ghost small">Fit</button><input type="range" id="zoom" min="0" max="1" step="0.001" aria-label="Zoom the timeline"></span><button id="add" class="ghost small">+ Add clips</button></div>
+    <div id="line" tabindex="0" role="group" aria-label="Clips. Use the arrow keys to move by one frame."></div>
   </section>
 </main>
 <div id="toast" role="status" hidden></div>
