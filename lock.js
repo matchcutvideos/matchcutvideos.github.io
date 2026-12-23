@@ -5,9 +5,10 @@ const ask = async (mode, f) => { const d = await db(); return new Promise((ok, n
 const pack = fetch('app.lock', { cache: 'no-cache' }).then(r => { if (!r.ok) throw Error('missing'); return r.arrayBuffer(); }).then(b => ({ salt: b.slice(0, 16), iv: b.slice(16, 28), data: b.slice(28) })); pack.catch(() => {});
 async function makeKey(word, salt) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(word), 'PBKDF2', false, ['deriveKey']); return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 1000000 }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']); }
 async function unlock(key) { const { iv, data } = await pack; return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, data))); }
-async function start({ body, mods }) {
+async function start({ body, mods, art }) {
+  const pics = {}; for (const [f, [type, b]] of Object.entries(art)) pics[f] = URL.createObjectURL(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))], { type }));
   const urls = {}; for (const [name, code] of mods) { // in order: a file comes after everything it uses
-    const here = base + 'js/' + name, text = code.replace(/(['"])\.\/([\w-]+\.js)\1/g, (m, q, f) => { if (!urls[f]) throw Error('order ' + f); return `'${urls[f]}'`; }).replace(/(from\s*)(['"])\.\.\/([^'"]+)\2/g, (m, a, q, f) => `${a}'${base}${f}'`).replaceAll('import.meta.url', `'${here}'`);
+    const here = base + 'js/' + name, text = code.replace(/(['"])\.\/([\w-]+\.js)\1/g, (m, q, f) => { if (!urls[f]) throw Error('order ' + f); return `'${urls[f]}'`; }).replace(/(from\s*)(['"])\.\.\/([^'"]+)\2/g, (m, a, q, f) => `${a}'${base}${f}${f === 'config.js' ? '?v=3' : ''}'`).replace("new URL('../brand/' + f, import.meta.url)", () => `(${JSON.stringify(pics)})[f]`).replaceAll('import.meta.url', `'${here}'`);
     urls[name] = URL.createObjectURL(new Blob([text], { type: 'text/javascript' }));
   }
   document.body.innerHTML = body; await import(urls['app.js']);
