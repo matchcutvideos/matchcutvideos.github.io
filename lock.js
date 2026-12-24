@@ -17,7 +17,15 @@ const field = (t, o) => { const i = el('input', { required: true, ...o }); retur
 const out = () => el('button', { className: 'ghost', textContent: 'Sign out', onclick: () => leave() });
 async function leave() { off.forEach(f => f()); off = []; await C.signOut(me?.uid); location.reload(); }
 
+// First visit: the site password, then their own account. Anyone who signed in here before goes straight to Sign in.
+let passed = false; const known = v => { try { return v ? localStorage.setItem('mc-known', '1') : localStorage.getItem('mc-known'); } catch { return null; } };
+function gate(mail = '') {
+  const [l, i] = field('Site password', { type: 'password', autocomplete: 'off' }), go = el('button', { className: 'go', textContent: 'Continue' }), f = el('form', {}, l, go);
+  f.onsubmit = e => { e.preventDefault(); attempt(go, async () => { const k = await keyFrom(i.value); try { await unlock(k); } catch { return say('That password is not right.'); } passed = true; door(true, mail); }); };
+  screen('Welcome', 'Type the site password you were given. Next you create your own account.', f, el('div', { className: 'two' }, el('button', { className: 'ghost', textContent: 'I have an account', onclick: () => door(false, mail) }))); i.focus();
+}
 function door(isNew = false, mail = '') {
+  if (isNew && !passed) return gate(mail);
   const [n, name] = field('First and last name', { autocomplete: 'name', maxLength: 60 }), [e, email] = field('Email', { type: 'email', autocomplete: 'email', maxLength: 120, value: mail });
   const [p, pass] = field(isNew ? 'Choose a password' : 'Password', { type: 'password', autocomplete: isNew ? 'new-password' : 'current-password', minLength: isNew ? 8 : 1 }), go = el('button', { className: 'go', textContent: isNew ? 'Create account' : 'Sign in' });
   const form = el('form', {}, isNew && n, e, p, go);
@@ -28,7 +36,7 @@ function door(isNew = false, mail = '') {
   const g = C.GOOGLE && el('button', { className: 'ghost', textContent: 'Continue with Google' }); if (g) g.onclick = () => attempt(g, C.google);
   const other = el('button', { className: 'ghost', textContent: isNew ? 'I have an account' : 'Create an account', onclick: () => door(!isNew, email.value) }), lost = !isNew && el('button', { className: 'ghost', textContent: 'Forgot password' });
   if (lost) lost.onclick = () => email.value ? attempt(lost, async () => { await C.forgot(email.value.trim()); say('If this email has an account, a link to choose a new password is on its way.', true); }) : say('Type your email first.');
-  screen(isNew ? 'Create your account' : 'Sign in', isNew ? 'Use your work email if you have one.' : 'Sign in to open MatchCut Web.', g, form, el('div', { className: 'two' }, other, lost));
+  screen(isNew ? 'Create your account' : 'Sign in', isNew ? 'Use your work email if you have one, and choose a password only you know.' : 'Sign in to open MatchCut Web.', g, form, el('div', { className: 'two' }, other, lost));
   $('#gate').append(el('p', { className: 'note', textContent: NOTE })); (isNew ? name : email).focus();
 }
 function confirmMail(u) {
@@ -48,7 +56,7 @@ async function open() {
   running = true; await run(app);
 }
 async function enter(u) {
-  if (making) return; off.forEach(f => f()); off = []; me = u; if (!u) return door(); if (!u.emailVerified) return confirmMail(u);
+  if (making) return; off.forEach(f => f()); off = []; me = u; if (!u) return known() ? door() : gate(); known(true); if (!u.emailVerified) return confirmMail(u);
   screen('Opening', 'One moment.'); const old = await C.read('people/' + u.uid);
   if (!old || old.email !== u.email) await C.write('people/' + u.uid, { name: (u.displayName || u.email.split('@')[0]).slice(0, 60), email: u.email, since: C.now() });
   try { await C.read('people'); admin = true; } catch { admin = false; } // the rules let only the owner read the whole list
